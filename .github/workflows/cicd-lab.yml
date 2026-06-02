@@ -1,8 +1,38 @@
-name: CICD Lab Build and Push
+# name: CICD Lab Build and Push
+
+# on:
+#   push:
+#     branches: [ "main" ]
+
+# jobs:
+#   build-and-push:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#     - name: Checkout repository
+#       uses: actions/checkout@v4
+
+#     # GitHub Secrets ထဲက သော့တွေကို သုံးပြီး Docker Hub ထဲ Login ဝင်ခြင်း
+#     - name: Log in to Docker Hub
+#       uses: docker/login-action@v3
+#       with:
+#         username: ${{ secrets.DOCKER_HUB_USERNAME }}
+#         password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+#     # Docker Image ကို အလိုအလျောက် ဆောက်ပြီး Docker Hub ပေါ် Push တင်ခြင်း
+#     - name: Build and push Docker image
+#       uses: docker/build-push-action@v5
+#       with:
+#         context: ./CICDlab
+#         file: ./CICDlab/Dockerfile
+#         push: true
+#         tags: ${{ secrets.DOCKER_HUB_USERNAME }}/cicd-lab-app:latest
+name: CICD Lab Build and Push (Multi-Branch)
 
 on:
   push:
-    branches: [ "main" ]
+    # main ရော develop ထဲကို push ရင်ပါ ဒီစက်ရုပ် အလုပ်လုပ်မယ်
+    branches: [ "main", "develop" ]
 
 jobs:
   build-and-push:
@@ -12,18 +42,28 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    # GitHub Secrets ထဲက သော့တွေကို သုံးပြီး Docker Hub ထဲ Login ဝင်ခြင်း
+    # သတ်မှတ်ချက် - လက်ရှိ push လိုက်တဲ့ branch က develop ဖြစ်နေရင် 'dev' လို့ tag နာမည်ပေးမယ်
+    # တကယ်လို့ main ဖြစ်နေရင် 'latest' လို့ tag နာမည်ပေးမယ်
+    - name: Set Docker Image Tag
+      id: vars
+      run: |
+        if [ "${{ github.ref_name }}" = "develop" ]; then
+          echo "tag=dev" >> $GITHUB_OUTPUT
+        else
+          echo "tag=latest" >> $GITHUB_OUTPUT
+        fi
+
     - name: Log in to Docker Hub
       uses: docker/login-action@v3
       with:
         username: ${{ secrets.DOCKER_HUB_USERNAME }}
         password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
-    # Docker Image ကို အလိုအလျောက် ဆောက်ပြီး Docker Hub ပေါ် Push တင်ခြင်း
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
       with:
         context: ./CICDlab
         file: ./CICDlab/Dockerfile
         push: true
-        tags: ${{ secrets.DOCKER_HUB_USERNAME }}/cicd-lab-app:latest
+        # အပေါ်က အဆင့်က ထွက်လာတဲ့ dynamic tag နာမည် (dev သို့မဟုတ် latest) ကို လှမ်းသုံးတာပါ
+        tags: ${{ secrets.DOCKER_HUB_USERNAME }}/cicd-lab-app:${{ steps.vars.outputs.tag }}
